@@ -15,6 +15,9 @@ export function ProviderFields({ provider, values, onChange, existing }) {
   if (provider === "salla") {
     return <SallaForm existing={existing} />;
   }
+  if (provider === "zid") {
+    return <SallaForm existing={existing} providerName="Zid" />;
+  }
   if (provider === "bosta") {
     return <BostaForm values={values} onChange={onChange} existing={existing} />;
   }

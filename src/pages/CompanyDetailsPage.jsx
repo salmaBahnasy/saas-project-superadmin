@@ -9,6 +9,8 @@ import {
 } from "../api/companyOps";
 import {
   connectSallaIntegration,
+  connectZidIntegration,
+  syncZidWebhooks,
   createCompanyIntegration,
   deleteCompanyIntegration,
   listCompanyIntegrations,
@@ -17,7 +19,8 @@ import {
   updateCompanyIntegration,
 } from "../api/companyIntegrations";
 import { IntegrationEditor } from "../components/integrationForms/IntegrationEditor.jsx";
-import { Banner, EmptyState, StatusBadge } from "../components/ui/Feedback.jsx";
+import { AccountStatusBadge, Banner, EmptyState, ProductBadge, StatusBadge } from "../components/ui/Feedback.jsx";
+import { CompanyProductSection } from "../components/companies/CompanyProductSection.jsx";
 import { FEATURE_GROUP_HINTS, FEATURE_GROUP_LABELS, summaryLabel } from "../lib/companyOps";
 import { formatDate, providerLabel } from "../lib/providers";
 
@@ -57,6 +60,9 @@ function connectionErrorMessage(err) {
   }
   if (err?.code === "SALLA_MERCHANT_MISMATCH") {
     return "That Salla merchant does not match this connection. Create a new Salla integration for a different store.";
+  }
+  if (err?.code === "ZID_OAUTH_NOT_CONFIGURED") {
+    return "Zid Partner App OAuth is not configured on the server (ZID_OAUTH_* env).";
   }
   if (err?.code === "SALLA_OAUTH_NOT_CONFIGURED") {
     return "Salla Partner App OAuth is not configured on the server.";
@@ -161,6 +167,18 @@ export function CompanyDetailsPage() {
       }
       if (cancelled) return;
       const search = new URLSearchParams(window.location.search);
+      const zid = search.get("zid");
+      if (zid === "connected" || zid === "error") {
+        if (zid === "connected") setNotice("Zid connected.");
+        else setError(connectionErrorMessage({ code: search.get("code"), message: "Zid authorization failed." }));
+        setParams((current) => {
+          const next = new URLSearchParams(current);
+          next.delete("zid");
+          next.delete("code");
+          next.set("tab", "integrations");
+          return next;
+        }, { replace: true });
+      }
       const salla = search.get("salla");
       const code = search.get("code");
       if (salla === "connected") {
@@ -306,6 +324,30 @@ export function CompanyDetailsPage() {
         return;
       }
       window.location.assign(authorizationUrl);
+    } catch (err) {
+      setError(connectionErrorMessage(err));
+    }
+  }
+
+  async function handleZidConnect(connection) {
+    try {
+      const result = await connectZidIntegration(companyId, connection.id);
+      const authorizationUrl = result?.data?.authorizationUrl;
+      if (!authorizationUrl) {
+        setError("Zid authorization URL was not returned.");
+        return;
+      }
+      window.location.assign(authorizationUrl);
+    } catch (err) {
+      setError(connectionErrorMessage(err));
+    }
+  }
+
+  async function handleZidWebhooks(connection) {
+    try {
+      const result = await syncZidWebhooks(companyId, connection.id);
+      const created = result?.data?.created || [];
+      setNotice(created.length ? `Zid webhooks subscribed: ${created.join(", ")}` : "Zid webhooks are already subscribed.");
     } catch (err) {
       setError(connectionErrorMessage(err));
     }
@@ -521,6 +563,9 @@ export function CompanyDetailsPage() {
                 <div className="muted">
                   {providerLabel(connection.provider)} · {isSpreadsheetSource(connection) ? "historical source" : connection.configured ? "configured" : "not configured"}
                   {connection.shopDomain ? ` · ${connection.shopDomain}` : ""}
+                  {connection.provider === "zid"
+                    ? ` · ${sallaStatusLabel(connection)}${connection.merchantName ? ` · ${connection.merchantName}` : ""}${connection.providerAccountId ? ` · store ${connection.providerAccountId}` : ""}${connection.webhookSyncError ? ` · webhooks: ${connection.webhookSyncError}` : ""}`
+                    : ""}
                   {connection.provider === "salla"
                     ? ` · ${sallaStatusLabel(connection)}${connection.merchantName ? ` · ${connection.merchantName}` : ""}${connection.providerAccountId ? ` · ${connection.providerAccountId}` : ""}`
                     : ""}
@@ -598,6 +643,16 @@ export function CompanyDetailsPage() {
                       : "Connect Salla"}
                   </button>
                 ) : null}
+                {connection.provider === "zid" ? (
+                  <button className="btn btn-primary btn-small" type="button" onClick={() => handleZidConnect(connection)}>
+                    {connection.authorizationStatus === "connected" || connection.authorizationStatus === "revoked" ? "Reconnect Zid" : "Connect Zid"}
+                  </button>
+                ) : null}
+                {connection.provider === "zid" && connection.authorizationStatus === "connected" ? (
+                  <button className="btn btn-secondary btn-small" type="button" onClick={() => handleZidWebhooks(connection)}>
+                    Sync Zid webhooks
+                  </button>
+                ) : null}
                 {!isSpreadsheetSource(connection) ? (
                   <button className="btn btn-secondary btn-small" type="button" onClick={() => handleTest(connection)}>
                     Test connection
@@ -659,7 +714,8 @@ export function CompanyDetailsPage() {
           <div className="muted">{company.slug} · Joined {formatDate(company.created_at)}</div>
         </div>
         <div className="wrap">
-          <span className="badge">{company.account_status || "active"}</span>
+          <ProductBadge product={company.product} />
+          <AccountStatusBadge status={company.account_status || "active"} />
           <button
             className={company.account_status !== "active" ? "btn btn-primary" : "btn btn-danger"}
             type="button"
@@ -722,6 +778,11 @@ export function CompanyDetailsPage() {
               <div className="stat">{usage.integrations ?? 0}</div>
             </div>
           </div>
+          <CompanyProductSection
+            key={`${company.id}:${company.product || "modeer"}`}
+            company={company}
+            onSaved={(product) => setCompany((current) => (current ? { ...current, product } : current))}
+          />
           <section className="panel stack">
             <h2>Workspace</h2>
             <p className="muted">Subscription status is read-only. Billing is not managed here.</p>

@@ -53,3 +53,11 @@ export function assignCompanyResponsible(companyId, { name, email, password }) {
 export function updateCompanyResponsible(companyId, payload) {
   return apiRequest(`/api/platform/companies/${encodeURIComponent(companyId)}/responsible`, { method: "PATCH", body: payload });
 }
+
+/** Permanently deletes a pending or suspended company. confirmSlug must equal its slug. */
+export function deleteCompanyPermanently(companyId, confirmSlug) {
+  return apiRequest(`/api/platform/companies/${encodeURIComponent(companyId)}`, {
+    method: "DELETE",
+    body: { confirmSlug },
+  });
+}

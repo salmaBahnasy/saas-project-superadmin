@@ -81,10 +81,11 @@ export function IntegrationEditor({
       name,
       enabled,
     };
-    if (nextProvider !== "salla") {
+    // Salla and Zid connect through Partner App OAuth only.
+    if (nextProvider !== "salla" && nextProvider !== "zid") {
       payload.providerAccountId = providerAccountId || null;
     }
-    if (nextProvider !== "salla" && Object.keys(credentials).length) {
+    if (nextProvider !== "salla" && nextProvider !== "zid" && Object.keys(credentials).length) {
       payload.credentials = credentials;
     }
     if (nextProvider === "bosta") {
@@ -175,6 +176,7 @@ export function IntegrationEditor({
         />
 
         {(existing?.provider || selectedProvider) !== "salla" &&
+        (existing?.provider || selectedProvider) !== "zid" &&
         (existing?.provider || selectedProvider) !== "spreadsheet" ? (
         <div className="field">
           <label htmlFor="providerAccountId">Provider account / store id (optional)</label>

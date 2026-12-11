@@ -13,3 +13,11 @@ export const deletionBlockerMessages = {
   BACKUP_READINESS_UNVERIFIED: "Backup and recovery readiness has not been verified.",
   PERMANENT_DELETION_DISABLED: "Permanent deletion and fence activation are disabled in this phase.",
 };
+
+/** Permanent deletion: pending or suspended, exact slug, nothing in flight. */
+export function canDeletePermanently(company, typedSlug, busy) {
+  const status = company?.account_status;
+  return (status === "suspended" || status === "pending") &&
+    typeof company.slug === "string" && company.slug.length > 0 &&
+    typedSlug === company.slug && !busy;
+}

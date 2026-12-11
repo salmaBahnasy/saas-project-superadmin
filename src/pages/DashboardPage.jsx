@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { listCompanies } from "../api/companies";
-import { Banner } from "../components/ui/Feedback.jsx";
+import { AccountStatusBadge, Banner, ProductBadge } from "../components/ui/Feedback.jsx";
 import { formatDate } from "../lib/providers";
+import { normalizeStatus, summarizeCompanies } from "../lib/products";
+
+function share(part, total) {
+  if (!total) return 0;
+  return (part / total) * 100;
+}
 
 export function DashboardPage() {
   const [stats, setStats] = useState(null);
@@ -18,11 +24,9 @@ export function DashboardPage() {
         const companiesRes = await listCompanies({ signal: controller.signal });
         const companies = companiesRes.data || [];
         if (cancelled) return;
-        setRecent(companies.slice(0, 5));
+        setRecent(companies.slice(0, 6));
         setStats({
-          totalCompanies: companies.length,
-          activeCompanies: companies.filter((row) => row.is_active !== false).length,
-          inactiveCompanies: companies.filter((row) => row.is_active === false).length,
+          ...summarizeCompanies(companies),
           totalIntegrations: companies.reduce(
             (sum, row) => sum + Number(row.integrationsCount || 0),
             0,
@@ -45,53 +49,81 @@ export function DashboardPage() {
   if (error) return <Banner>{error}</Banner>;
 
   return (
-    <div className="stack">
+    <div className="stack stack-lg">
       <div className="spread">
         <div>
           <p className="eyebrow">Overview</p>
           <h1>Platform dashboard</h1>
         </div>
-        <Link className="btn btn-secondary" to="/platform/companies/new">
+        <Link className="btn btn-primary" to="/platform/companies/new">
           Create company manually
         </Link>
       </div>
+
       <div className="cards">
-        <div className="card">
+        <div className="card stat-card">
           <div className="muted">Total companies</div>
-          <div className="stat">{stats.totalCompanies}</div>
+          <div className="stat">{stats.total}</div>
+          <div className="muted small">{stats.totalIntegrations} integration connections</div>
         </div>
-        <div className="card">
-          <div className="muted">Active companies</div>
-          <div className="stat">{stats.activeCompanies}</div>
-        </div>
-        <div className="card">
-          <div className="muted">Inactive companies</div>
-          <div className="stat">{stats.inactiveCompanies}</div>
-        </div>
-        <div className="card">
-          <div className="muted">Integration connections</div>
-          <div className="stat">{stats.totalIntegrations}</div>
+        <Link className="card stat-card stat-card--modeer" to="/platform/companies">
+          <div className="muted">Modeer</div>
+          <div className="stat">{stats.modeer}</div>
+          <div className="muted small">Full ERP companies</div>
+        </Link>
+        <Link className="card stat-card stat-card--whatsapp" to="/platform/companies">
+          <div className="muted">Modeer WhatsApp</div>
+          <div className="stat">{stats.whatsapp}</div>
+          <div className="muted small">WhatsApp-only companies</div>
+        </Link>
+        <div className="card stat-card stat-card--warn">
+          <div className="muted">Pending activation</div>
+          <div className="stat">{stats.pending}</div>
+          <div className="muted small">
+            {stats.active} active · {stats.suspended} suspended
+          </div>
         </div>
       </div>
+
+      <section className="panel stack">
+        <div className="spread">
+          <h2>Companies by product</h2>
+          <span className="muted small">{stats.total} total</span>
+        </div>
+        <div className="split-bar" role="img" aria-label={`${stats.modeer} Modeer, ${stats.whatsapp} WhatsApp`}>
+          <span className="split-bar__part split-bar__part--modeer" style={{ width: `${share(stats.modeer, stats.total)}%` }} />
+          <span className="split-bar__part split-bar__part--whatsapp" style={{ width: `${share(stats.whatsapp, stats.total)}%` }} />
+        </div>
+        <div className="wrap">
+          <ProductBadge product="modeer" /> <span className="muted small">{stats.modeer}</span>
+          <ProductBadge product="whatsapp" /> <span className="muted small">{stats.whatsapp}</span>
+        </div>
+      </section>
+
       <section className="panel stack">
         <div className="spread">
           <h2>Recent companies</h2>
-          <Link to="/platform/companies">View all</Link>
+          <Link className="link" to="/platform/companies">View all</Link>
         </div>
         {recent.length === 0 ? (
           <p className="muted">No companies yet.</p>
         ) : (
-          recent.map((company) => (
-            <div className="spread" key={company.id}>
-              <div>
-                <Link to={`/platform/companies/${company.id}`}>
+          <div className="list">
+            {recent.map((company) => (
+              <Link className="list-row" key={company.id} to={`/platform/companies/${company.id}`}>
+                <span className={`avatar avatar--${company.product === "whatsapp" ? "whatsapp" : "modeer"}`} aria-hidden="true">
+                  {String(company.name || "?").trim().charAt(0).toUpperCase()}
+                </span>
+                <span className="list-row__main">
                   <strong>{company.name}</strong>
-                </Link>
-                <div className="muted">{company.slug}</div>
-              </div>
-              <span className="muted">{formatDate(company.created_at)}</span>
-            </div>
-          ))
+                  <span className="muted small">{company.slug}</span>
+                </span>
+                <ProductBadge product={company.product} />
+                <AccountStatusBadge status={normalizeStatus(company)} />
+                <span className="muted small list-row__date">{formatDate(company.created_at)}</span>
+              </Link>
+            ))}
+          </div>
         )}
       </section>
     </div>

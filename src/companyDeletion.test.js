@@ -13,3 +13,13 @@ test("readiness confirmation requires exact slug, suspension, and idle request",
   }
   assert.equal(canReviewDeletion({ account_status: "suspended", slug: "" }, "", false), false);
 });
+
+test("permanent deletion needs a pending or suspended company and the exact slug", async () => {
+  const { canDeletePermanently } = await import("./lib/companyDeletion.js");
+  const company = { slug: "shop", account_status: "pending" };
+  assert.equal(canDeletePermanently(company, "shop", false), true);
+  assert.equal(canDeletePermanently({ ...company, account_status: "suspended" }, "shop", false), true);
+  assert.equal(canDeletePermanently({ ...company, account_status: "active" }, "shop", false), false);
+  assert.equal(canDeletePermanently(company, "Shop", false), false);
+  assert.equal(canDeletePermanently(company, "shop", true), false);
+});

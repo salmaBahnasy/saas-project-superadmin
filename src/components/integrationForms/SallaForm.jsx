@@ -1,4 +1,4 @@
-export function SallaForm({ existing }) {
+export function SallaForm({ existing, providerName = "Salla" }) {
   const status = existing?.authorizationStatus || "pending";
   const merchantName = existing?.merchantName || null;
   const merchantId = existing?.providerAccountId || null;
@@ -6,7 +6,7 @@ export function SallaForm({ existing }) {
   return (
     <div className="stack">
       <p className="muted">
-        Salla uses Partner App OAuth. Save the connection, then click Connect Salla.
+        {providerName} uses Partner App OAuth. Save the connection, then click Connect {providerName}.
         Do not paste merchant access tokens.
       </p>
       {existing ? (

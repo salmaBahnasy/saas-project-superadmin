@@ -52,6 +52,20 @@ export function connectSallaIntegration(companyId, integrationId) {
   );
 }
 
+export function connectZidIntegration(companyId, integrationId) {
+  return apiRequest(
+    `/api/platform/companies/${companyId}/integrations/${integrationId}/zid/connect`,
+    { method: "POST" },
+  );
+}
+
+export function syncZidWebhooks(companyId, integrationId) {
+  return apiRequest(
+    `/api/platform/companies/${companyId}/integrations/${integrationId}/zid/webhooks/sync`,
+    { method: "POST" },
+  );
+}
+
 export function testIntegration(companyId, integrationId) {
   return apiRequest(
     `/api/platform/companies/${companyId}/integrations/${integrationId}/test`,

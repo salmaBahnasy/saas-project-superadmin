@@ -2,6 +2,7 @@ export const COMMERCE_PROVIDERS = [
   { id: "easyorders", label: "EasyOrders" },
   { id: "shopify", label: "Shopify" },
   { id: "salla", label: "Salla" },
+  { id: "zid", label: "Zid" },
 ];
 
 export const SHIPPING_PROVIDERS = [
