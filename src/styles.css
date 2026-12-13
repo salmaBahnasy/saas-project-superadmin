@@ -655,3 +655,11 @@ td { vertical-align: middle; }
 .menu__item--divided::before { content: ""; position: absolute; top: -3px; left: 6px; right: 6px; height: 1px; background: var(--line); }
 .menu__item[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
 .menu__item[aria-disabled="true"]:hover { background: transparent; }
+
+/* Incomplete signups */
+.lead-actions { display: flex; gap: 6px; margin-top: 6px; }
+.lead-product { margin-inline-start: 8px; }
+.lead-contacted { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+.lead-note { max-width: 240px; text-align: start; white-space: normal; }
+.lead-note__edit textarea { width: 100%; min-width: 200px; font: inherit; padding: 6px 8px; border: 1px solid #d7ddd8; border-radius: 8px; }
+.lead-note__actions { display: flex; gap: 6px; margin-top: 6px; }

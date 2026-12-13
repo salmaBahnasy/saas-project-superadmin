@@ -7,6 +7,7 @@ import { CompanyNewPage } from "./pages/CompanyNewPage.jsx";
 import { CompanyDetailsPage } from "./pages/CompanyDetailsPage.jsx";
 import { IntegrationsOverviewPage } from "./pages/IntegrationsOverviewPage.jsx";
 import { SettingsPage } from "./pages/SettingsPage.jsx";
+import { SignupLeadsPage } from "./pages/SignupLeadsPage.jsx";
 import { AcceptInvitePage } from "./pages/AcceptInvitePage.jsx";
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
         <Route path="companies" element={<CompaniesPage />} />
         <Route path="companies/new" element={<CompanyNewPage />} />
         <Route path="companies/:companyId" element={<CompanyDetailsPage />} />
+        <Route path="signups" element={<SignupLeadsPage />} />
         <Route path="integrations" element={<IntegrationsOverviewPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
