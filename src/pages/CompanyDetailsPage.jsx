@@ -21,6 +21,7 @@ import {
 import { IntegrationEditor } from "../components/integrationForms/IntegrationEditor.jsx";
 import { AccountStatusBadge, Banner, EmptyState, ProductBadge, StatusBadge } from "../components/ui/Feedback.jsx";
 import { CompanyProductSection } from "../components/companies/CompanyProductSection.jsx";
+import { CompanyNotePanel } from "../components/companies/CompanyNote.jsx";
 import { FEATURE_GROUP_HINTS, FEATURE_GROUP_LABELS, summaryLabel } from "../lib/companyOps";
 import { formatDate, providerLabel } from "../lib/providers";
 
@@ -778,6 +779,10 @@ export function CompanyDetailsPage() {
               <div className="stat">{usage.integrations ?? 0}</div>
             </div>
           </div>
+          <CompanyNotePanel
+            company={company}
+            onSaved={(patch) => setCompany((current) => (current ? { ...current, ...patch } : current))}
+          />
           <CompanyProductSection
             key={`${company.id}:${company.product || "modeer"}`}
             company={company}

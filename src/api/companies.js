@@ -61,3 +61,11 @@ export function deleteCompanyPermanently(companyId, confirmSlug) {
     body: { confirmSlug },
   });
 }
+
+/** Internal platform note about the company (never shown to the merchant). Empty note clears it. */
+export function setCompanyNote(companyId, note) {
+  return apiRequest(`/api/platform/companies/${encodeURIComponent(companyId)}/note`, {
+    method: "PUT",
+    body: { note },
+  });
+}

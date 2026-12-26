@@ -4,6 +4,8 @@ import { listSignupLeads, updateSignupLead } from "../api/signupLeads";
 import { Banner } from "../components/ui/Feedback.jsx";
 import { formatDate } from "../lib/providers";
 import { LEAD_FILTERS, leadStageLabel, whatsappLink } from "../lib/signupLeads";
+import { getLastSeen, isNewSince, markSeen } from "../lib/newItems";
+import { getPlatformUser } from "../auth/session";
 
 function LeadNote({ lead, onSaved }) {
   const [editing, setEditing] = useState(false);
@@ -48,6 +50,15 @@ export function SignupLeadsPage() {
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  // Signups newer than the last visit get a "New" chip; opening the page clears the sidebar badge.
+  const [seenSince] = useState(() => {
+    const user = getPlatformUser();
+    return getLastSeen("signups", user?.id || user?.email || "");
+  });
+  useEffect(() => {
+    const user = getPlatformUser();
+    markSeen("signups", user?.id || user?.email || "");
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -124,9 +135,10 @@ export function SignupLeadsPage() {
             </thead>
             <tbody>
               {rows.map((lead) => (
-                <tr key={lead.id}>
+                <tr key={lead.id} className={isNewSince(lead, seenSince) ? "row-new" : undefined}>
                   <td>
                     {lead.name}
+                    {isNewSince(lead, seenSince) ? <span className="new-chip">New</span> : null}
                     {lead.product === "whatsapp" ? <span className="badge badge-ok lead-product">WhatsApp</span> : null}
                   </td>
                   <td>

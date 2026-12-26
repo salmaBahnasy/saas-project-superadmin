@@ -1,5 +1,9 @@
+import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { clearPlatformSession, getPlatformUser } from "../../auth/session";
+import { listCompanies } from "../../api/companies";
+import { listSignupLeads } from "../../api/signupLeads";
+import { NEW_ITEMS_EVENT, countNewSince, getLastSeen } from "../../lib/newItems";
 
 const ICONS = {
   dashboard: "M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z",
@@ -11,8 +15,8 @@ const ICONS = {
 
 const links = [
   { to: "/platform", label: "Dashboard", icon: "dashboard", end: true },
-  { to: "/platform/companies", label: "Companies", icon: "companies" },
-  { to: "/platform/signups", label: "Incomplete signups", icon: "signups" },
+  { to: "/platform/companies", label: "Companies", icon: "companies", newKey: "companies" },
+  { to: "/platform/signups", label: "Incomplete signups", icon: "signups", newKey: "signups" },
   { to: "/platform/integrations", label: "Integrations", icon: "integrations" },
   { to: "/platform/settings", label: "Settings", icon: "settings" },
 ];
@@ -25,10 +29,55 @@ function NavIcon({ name }) {
   );
 }
 
+const REFRESH_MS = 60_000;
+
+/** Companies / incomplete signups created since this admin last opened that page. */
+function useNewCounts(userId) {
+  const [counts, setCounts] = useState({ companies: 0, signups: 0 });
+  useEffect(() => {
+    let cancelled = false;
+    let rows = { companies: [], signups: [] };
+    const recount = () => {
+      if (cancelled) return;
+      setCounts({
+        companies: countNewSince(rows.companies, getLastSeen("companies", userId)),
+        signups: countNewSince(rows.signups, getLastSeen("signups", userId), "createdAt"),
+      });
+    };
+    async function load() {
+      const [companies, signups] = await Promise.allSettled([listCompanies(), listSignupLeads({ status: "incomplete" })]);
+      rows = {
+        companies: companies.status === "fulfilled" ? companies.value?.data || [] : rows.companies,
+        signups: signups.status === "fulfilled" ? signups.value?.data || [] : rows.signups,
+      };
+      recount();
+    }
+    void load();
+    const timer = window.setInterval(() => void load(), REFRESH_MS);
+    window.addEventListener(NEW_ITEMS_EVENT, recount);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener(NEW_ITEMS_EVENT, recount);
+    };
+  }, [userId]);
+  return counts;
+}
+
+function NewBadge({ count }) {
+  if (!count) return null;
+  return (
+    <span className="nav-badge" aria-label={`${count} new`}>
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
 export function PlatformLayout({ children }) {
   const navigate = useNavigate();
   const user = getPlatformUser();
   const displayName = user?.name || user?.email || "Platform Super Admin";
+  const newCounts = useNewCounts(user?.id || user?.email || "");
 
   function logout() {
     clearPlatformSession();
@@ -56,6 +105,7 @@ export function PlatformLayout({ children }) {
             >
               <NavIcon name={link.icon} />
               {link.label}
+              {link.newKey ? <NewBadge count={newCounts[link.newKey]} /> : null}
             </NavLink>
           ))}
         </nav>
@@ -71,6 +121,7 @@ export function PlatformLayout({ children }) {
           {links.map((link) => (
             <NavLink key={link.to} to={link.to} end={link.end}>
               {link.label}
+              {link.newKey ? <NewBadge count={newCounts[link.newKey]} /> : null}
             </NavLink>
           ))}
         </div>

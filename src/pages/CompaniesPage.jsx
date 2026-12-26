@@ -3,7 +3,11 @@ import { Link } from "react-router-dom";
 import { listCompanies, setCompanyActive } from "../api/companies";
 import { AccountStatusBadge, Banner, ProductBadge } from "../components/ui/Feedback.jsx";
 import { STATUS_FILTERS, filterCompanies, normalizeStatus, summarizeCompanies } from "../lib/products";
-import { formatDate } from "../lib/providers";
+import { formatDate, providerLabel } from "../lib/providers";
+import { CREATED_FILTERS, integrationProviderOptions, matchesCompanyFilters } from "../lib/companyFilters";
+import { getLastSeen, isNewSince, markSeen } from "../lib/newItems";
+import { getPlatformUser } from "../auth/session";
+import { CompanyNoteCell, CompanyNoteModal } from "../components/companies/CompanyNote.jsx";
 import { isPlatformAdminSession } from "../auth/session";
 import { PermanentDeleteCompanyModal } from "../components/companies/PermanentDeleteCompanyModal";
 import { ActionsMenu } from "../components/ui/ActionsMenu.jsx";
@@ -30,6 +34,18 @@ export function CompaniesPage() {
   const [query, setQuery] = useState("");
   const [product, setProduct] = useState("all");
   const [status, setStatus] = useState("all");
+  const [created, setCreated] = useState("all");
+  const [integration, setIntegration] = useState("all");
+  const [noteCompany, setNoteCompany] = useState(null);
+  // Companies newer than the last visit get a "New" chip; opening the page clears the sidebar badge.
+  const [seenSince] = useState(() => {
+    const user = getPlatformUser();
+    return getLastSeen("companies", user?.id || user?.email || "");
+  });
+  useEffect(() => {
+    const user = getPlatformUser();
+    markSeen("companies", user?.id || user?.email || "");
+  }, []);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -55,9 +71,10 @@ export function CompaniesPage() {
 
   const summary = useMemo(() => summarizeCompanies(rows), [rows]);
   const filtered = useMemo(
-    () => filterCompanies(rows, { product, status, query }),
-    [rows, product, status, query],
+    () => filterCompanies(rows, { product, status, query }).filter((row) => matchesCompanyFilters(row, { created, integration })),
+    [rows, product, status, query, created, integration],
   );
+  const providerOptions = useMemo(() => integrationProviderOptions(rows), [rows]);
   const productTabs = [
     { key: "all", label: "All", count: summary.total },
     { key: "modeer", label: "Modeer", count: summary.modeer },
@@ -84,6 +101,7 @@ export function CompaniesPage() {
     const active = normalizeStatus(company) === "active";
     const items = [
       { label: "View", to: `/platform/companies/${company.id}`, icon: <MenuIcon d={ICON_VIEW} /> },
+      { label: company.note ? "Edit note" : "Add note", onClick: () => setNoteCompany(company), icon: <MenuIcon d={ICON_EDIT} /> },
       { label: "Edit branding", to: `/platform/companies/${company.id}?tab=branding`, icon: <MenuIcon d={ICON_EDIT} /> },
       active
         ? { label: "Suspend", tone: "warn", onClick: () => toggle(company), icon: <MenuIcon d={ICON_PAUSE} /> }
@@ -158,6 +176,33 @@ export function CompaniesPage() {
               </option>
             ))}
           </select>
+          <select
+            className="select-compact"
+            aria-label="Created"
+            value={created}
+            onChange={(event) => setCreated(event.target.value)}
+          >
+            {CREATED_FILTERS.map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.key === "all" ? "Created: any time" : item.label}
+              </option>
+            ))}
+          </select>
+          <select
+            className="select-compact"
+            aria-label="Integrations"
+            value={integration}
+            onChange={(event) => setIntegration(event.target.value)}
+          >
+            <option value="all">Integrations: all</option>
+            <option value="any">With integrations</option>
+            <option value="none">No integrations</option>
+            {providerOptions.map((provider) => (
+              <option key={provider} value={provider}>
+                {providerLabel(provider)}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
       {error ? <Banner>{error}</Banner> : null}
@@ -175,13 +220,14 @@ export function CompaniesPage() {
                 <th>Slug</th>
                 <th>Status</th>
                 <th>Integrations</th>
+                <th>Note</th>
                 <th>Created</th>
                 <th className="th-actions"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((company) => (
-                <tr key={company.id}>
+                <tr key={company.id} className={isNewSince(company, seenSince) ? "row-new" : undefined}>
                   <td>
                     <div className="company-cell">
                       <span className={`avatar avatar--${company.product === "whatsapp" ? "whatsapp" : "modeer"}`} aria-hidden="true">
@@ -191,6 +237,7 @@ export function CompaniesPage() {
                         <Link className="company-cell__name" to={`/platform/companies/${company.id}`}>
                           {company.name}
                         </Link>
+                        {isNewSince(company, seenSince) ? <span className="new-chip">New</span> : null}
                         {company.adminEmail ? (
                           <div className="muted small">{company.adminEmail}</div>
                         ) : null}
@@ -205,7 +252,12 @@ export function CompaniesPage() {
                   <td>
                     <AccountStatusBadge status={normalizeStatus(company)} />
                   </td>
-                  <td>{company.integrationsCount ?? 0}</td>
+                  <td title={(company.integrationProviders || []).map(providerLabel).join(", ") || undefined}>
+                    {company.integrationsCount ?? 0}
+                  </td>
+                  <td>
+                    <CompanyNoteCell company={company} onEdit={setNoteCompany} />
+                  </td>
                   <td>{formatDate(company.created_at)}</td>
                   <td>
                     <ActionsMenu label={`Actions for ${company.name}`} items={rowActions(company)} />
@@ -217,6 +269,16 @@ export function CompaniesPage() {
           {filtered.length === 0 ? <p className="empty">No companies match these filters.</p> : null}
         </div>
       )}
+      {noteCompany ? (
+        <CompanyNoteModal
+          key={noteCompany.id}
+          company={noteCompany}
+          onClose={() => setNoteCompany(null)}
+          onSaved={(patch) =>
+            setRows((current) => current.map((row) => (row.id === noteCompany.id ? { ...row, ...patch } : row)))
+          }
+        />
+      ) : null}
       {deletionCompany ? (
         <PermanentDeleteCompanyModal
           key={deletionCompany.id}
