@@ -25,7 +25,13 @@ import { CompanyNotePanel } from "../components/companies/CompanyNote.jsx";
 import { FEATURE_GROUP_HINTS, FEATURE_GROUP_LABELS, summaryLabel } from "../lib/companyOps";
 import { formatDate, providerLabel } from "../lib/providers";
 
-const TABS = ["overview", "employees", "features", "integrations", "branding"];
+const TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "employees", label: "Employees" },
+  { id: "features", label: "Features" },
+  { id: "integrations", label: "Integrations" },
+  { id: "branding", label: "Branding" },
+];
 
 function isSpreadsheetSource(connection) {
   return String(connection?.provider || "").toLowerCase() === "spreadsheet";
@@ -84,7 +90,7 @@ export function CompanyDetailsPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const requestedTab = params.get("tab");
-  const tab = TABS.includes(requestedTab) ? requestedTab : "overview";
+  const tab = TABS.some((item) => item.id === requestedTab) ? requestedTab : "overview";
   const [company, setCompany] = useState(null);
   const [integrations, setIntegrations] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -675,10 +681,25 @@ export function CompanyDetailsPage() {
 
   const usage = company.usage || {};
 
+  function assignResponsible(admin) {
+    setEmployees((current) => current.filter((employee) => employee.id !== admin.id));
+    setCompany((current) => {
+      if (String(current?.id) !== String(admin.companyId)) return current;
+      const others = (current.companyAdmins || []).filter((user) => user.id !== admin.id);
+      // A login added while the company already has a responsible user (its creator) doesn't replace them.
+      const becomesResponsible = admin.isResponsible !== false;
+      return {
+        ...current,
+        ...(becomesResponsible ? { responsibleUser: admin, responsible_employee_id: admin.id } : {}),
+        companyAdmins: [...others, admin],
+      };
+    });
+  }
+
   return (
-    <div className="stack">
-      <div className="spread">
-        <div>
+    <div className="company-page">
+      <header className="company-hero">
+        <div className="company-hero__identity">
           <p className="eyebrow">Company</p>
           {editingName ? (
             <form className="row" onSubmit={saveCompanyName}>
@@ -714,7 +735,7 @@ export function CompanyDetailsPage() {
           )}
           <div className="muted">{company.slug} · Joined {formatDate(company.created_at)}</div>
         </div>
-        <div className="wrap">
+        <div className="company-hero__actions">
           <ProductBadge product={company.product} />
           <AccountStatusBadge status={company.account_status || "active"} />
           <button
@@ -728,39 +749,35 @@ export function CompanyDetailsPage() {
             Back
           </button>
         </div>
-      </div>
+      </header>
 
-      <div className="tabs">
+      <nav className="company-tabs" role="tablist" aria-label="Company sections">
         {TABS.map((item) => (
           <button
-            key={item}
-            className={`tab ${tab === item ? "active" : ""}`}
+            key={item.id}
+            id={`company-tab-${item.id}`}
+            className={`company-tabs__item${tab === item.id ? " is-active" : ""}`}
             type="button"
-            onClick={() => setParams({ tab: item })}
+            role="tab"
+            aria-selected={tab === item.id}
+            aria-controls={`company-panel-${item.id}`}
+            onClick={() => setParams({ tab: item.id })}
           >
-            {item[0].toUpperCase() + item.slice(1)}
+            {item.label}
           </button>
         ))}
-      </div>
+      </nav>
 
       {error ? <Banner>{error}</Banner> : null}
       {notice ? <Banner tone="ok">{notice}</Banner> : null}
 
-      <ResponsibleUserSection
-        key={company.id}
-        company={company}
-        onAssigned={(admin) => {
-          setEmployees(current => current.filter(employee => employee.id !== admin.id));
-          setCompany((current) => {
-            if (String(current?.id) !== String(admin.companyId)) return current;
-            const others = (current.companyAdmins || []).filter(user => user.id !== admin.id);
-            return { ...current, responsibleUser: admin, responsible_employee_id: admin.id, companyAdmins: [...others, admin] };
-          });
-        }}
-      />
-
       {tab === "overview" ? (
-        <div className="stack">
+        <div className="company-panel stack" role="tabpanel" id="company-panel-overview" aria-labelledby="company-tab-overview">
+          <ResponsibleUserSection
+            key={company.id}
+            company={company}
+            onAssigned={assignResponsible}
+          />
           <div className="cards">
             <div className="card">
               <div className="muted">Employees</div>
@@ -856,9 +873,11 @@ export function CompanyDetailsPage() {
       ) : null}
 
       {tab === "employees" ? (
-        <section className="panel table-wrap">
-          <h2>Employees</h2>
-          <p className="muted">Read-only support view. Passwords are never shown.</p>
+        <section className="company-panel panel table-wrap" role="tabpanel" id="company-panel-employees" aria-labelledby="company-tab-employees">
+          <div className="company-panel__intro">
+            <h2>Employees</h2>
+            <p className="muted">Read-only support view. Passwords are never shown.</p>
+          </div>
           <table>
             <thead>
               <tr>
@@ -891,7 +910,7 @@ export function CompanyDetailsPage() {
       ) : null}
 
       {tab === "features" ? (
-        <div className="stack">
+        <div className="company-panel stack" role="tabpanel" id="company-panel-features" aria-labelledby="company-tab-features">
           {Object.entries(featureGroups).map(([group, rows]) =>
             rows.length ? (
               <section className="panel stack" key={group}>
@@ -921,13 +940,15 @@ export function CompanyDetailsPage() {
       ) : null}
 
       {tab === "integrations" ? (
-        <div className="stack">
-          <div className="spread">
-            <p className="muted">
-              Company Admin normally manages their own integrations from the Company Dashboard.
-              Super Admin integration management is an administrative/support tool and is not required for onboarding.
-              A company can have many stores and shipping accounts, including duplicates of the same provider.
-            </p>
+        <div className="company-panel stack" role="tabpanel" id="company-panel-integrations" aria-labelledby="company-tab-integrations">
+          <div className="company-toolbar">
+            <div>
+              <h2>Integrations</h2>
+              <p className="muted">
+                Company Admin manages stores and shipping from the company dashboard.
+                Use this tab only for support. A company can have more than one store or shipping account of the same provider.
+              </p>
+            </div>
             <button className="btn btn-primary" type="button" onClick={() => setEditor({})}>
               + Add Integration
             </button>
@@ -956,7 +977,7 @@ export function CompanyDetailsPage() {
       ) : null}
 
       {tab === "branding" ? (
-        <form className="panel stack" onSubmit={saveBranding}>
+        <form className="company-panel panel stack" role="tabpanel" id="company-panel-branding" aria-labelledby="company-tab-branding" onSubmit={saveBranding}>
           <h2>Branding and details</h2>
           <div className="grid-2">
             <div className="field">

@@ -30,7 +30,9 @@ export function ResponsibleUserSection({ company, onAssigned }) {
       const { data } = await action();
       onAssigned(data.admin);
       setMode("");
-      setNotice("تم حفظ بيانات مسؤول الشركة.");
+      setNotice(data.admin?.isResponsible === false
+        ? "تم إضافة حساب الدخول. مسؤول الشركة زي ما هو."
+        : "تم حفظ بيانات مسؤول الشركة.");
     } catch (err) { setError(err.message); }
     finally { setSaving(false); setPassword(""); }
   }
@@ -38,7 +40,7 @@ export function ResponsibleUserSection({ company, onAssigned }) {
     <section className="panel stack" dir="rtl" aria-labelledby="responsible-user-title">
       <div className="spread">
         <h2 id="responsible-user-title">مسؤول الشركة</h2>
-        <button type="button" className="btn btn-primary" disabled={saving} onClick={() => open("assign")}>{admin ? "تغيير مسؤول الشركة" : "إضافة مسؤول"}</button>
+        <button type="button" className="btn btn-primary" disabled={saving} onClick={() => open("assign")}>{admin ? "إضافة حساب دخول" : "إضافة مسؤول"}</button>
       </div>
       {error ? <Banner>{error}</Banner> : null}
       {notice ? <Banner tone="ok">{notice}</Banner> : null}
@@ -68,9 +70,11 @@ export function ResponsibleUserSection({ company, onAssigned }) {
             <label htmlFor="responsible-password">{mode === "edit" ? "كلمة مرور جديدة (اختياري)" : "كلمة المرور"}</label>
             <input id="responsible-password" className="input" type="password" required={mode === "assign"} minLength={8} autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} />
           </div>
-          <p className="muted">يستخدم المسؤول تسجيل دخول الشركات المعتاد. يحتفظ باقي المستخدمين والموظفين بحساباتهم وبياناتهم.</p>
+          <p className="muted">{mode === "assign" && admin
+            ? "الحساب الجديد بيدخل كأدمن في الشركة، ومسؤول الشركة بيفضل زي ما هو (أول شخص عمل الشركة)."
+            : "يستخدم المسؤول تسجيل دخول الشركات المعتاد. يحتفظ باقي المستخدمين والموظفين بحساباتهم وبياناتهم."}</p>
           <div className="row">
-            <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? "جارٍ الحفظ…" : "حفظ المسؤول"}</button>
+            <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? "جارٍ الحفظ…" : mode === "assign" && admin ? "إضافة الحساب" : "حفظ المسؤول"}</button>
             <button className="btn btn-secondary" type="button" disabled={saving} onClick={() => { setMode(""); setPassword(""); }}>إلغاء</button>
           </div>
         </form>
