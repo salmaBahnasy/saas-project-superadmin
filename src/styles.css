@@ -679,3 +679,6 @@ tr:hover .note-cell__empty, .note-cell:focus-visible .note-cell__empty { opacity
 .nav-badge { margin-inline-start: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: #ff5a5f; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 .new-chip { display: inline-block; margin-inline-start: 8px; padding: 1px 7px; border-radius: 999px; background: #e8efff; color: #2f55e6; font-size: 11px; font-weight: 700; vertical-align: middle; }
 .row-new { background: #f7f9ff; }
+.signup-cell { min-width: 150px; }
+.signup-cell .badge { margin-top: 4px; }
+.nowrap { white-space: nowrap; }

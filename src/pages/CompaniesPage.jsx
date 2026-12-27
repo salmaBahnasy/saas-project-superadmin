@@ -4,6 +4,7 @@ import { listCompanies, setCompanyActive } from "../api/companies";
 import { AccountStatusBadge, Banner, ProductBadge } from "../components/ui/Feedback.jsx";
 import { STATUS_FILTERS, filterCompanies, normalizeStatus, summarizeCompanies } from "../lib/products";
 import { formatDate, providerLabel } from "../lib/providers";
+import { signupAgeLabel, signupDeviceLabel, signupNetworkLabel } from "../lib/signupInfo";
 import { CREATED_FILTERS, integrationProviderOptions, matchesCompanyFilters } from "../lib/companyFilters";
 import { getLastSeen, isNewSince, markSeen } from "../lib/newItems";
 import { getPlatformUser } from "../auth/session";
@@ -221,6 +222,8 @@ export function CompaniesPage() {
                 <th>Status</th>
                 <th>Integrations</th>
                 <th>Note</th>
+                <th>Signup</th>
+                <th>Age</th>
                 <th>Created</th>
                 <th className="th-actions"><span className="sr-only">Actions</span></th>
               </tr>
@@ -258,6 +261,14 @@ export function CompaniesPage() {
                   <td>
                     <CompanyNoteCell company={company} onEdit={setNoteCompany} />
                   </td>
+                  <td className="signup-cell" title={company.signup?.userAgent || undefined}>
+                    <div>{signupDeviceLabel(company.signup)}</div>
+                    {signupNetworkLabel(company.signup) ? (
+                      <div className="muted small" dir="ltr">{signupNetworkLabel(company.signup)}</div>
+                    ) : null}
+                    {company.signup?.needsReview ? <span className="badge badge-warn">راجعه</span> : null}
+                  </td>
+                  <td className="nowrap">{signupAgeLabel(company.created_at)}</td>
                   <td>{formatDate(company.created_at)}</td>
                   <td>
                     <ActionsMenu label={`Actions for ${company.name}`} items={rowActions(company)} />
