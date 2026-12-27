@@ -24,7 +24,8 @@ import { CompanyProductSection } from "../components/companies/CompanyProductSec
 import { CompanyNotePanel } from "../components/companies/CompanyNote.jsx";
 import { CompanySignupPanel } from "../components/companies/CompanySignupPanel.jsx";
 import { CompanyErrorsPanel } from "../components/companies/CompanyErrorsPanel.jsx";
-import { companyErrorsBadge } from "../lib/companyErrors";
+import { companyErrorsBadge, formatDateTime } from "../lib/companyErrors";
+import { brokenIntegrationsBadge, brokenReason, brokenSinceLabel } from "../lib/connectionHealth";
 import { freeTrialInfo, signupAgeLabel } from "../lib/signupInfo";
 import { FEATURE_GROUP_HINTS, FEATURE_GROUP_LABELS, summaryLabel } from "../lib/companyOps";
 import { formatDate, providerLabel } from "../lib/providers";
@@ -391,6 +392,8 @@ export function CompanyDetailsPage() {
     } catch (err) {
       setError(connectionErrorMessage(err));
     }
+    // The test updates whether the connection works; show it.
+    loadIntegrationsTab().catch(() => {});
   }
 
   async function handleSaveConnection(payload) {
@@ -582,6 +585,16 @@ export function CompanyDetailsPage() {
                     ? ` · ${sallaStatusLabel(connection)}${connection.merchantName ? ` · ${connection.merchantName}` : ""}${connection.providerAccountId ? ` · ${connection.providerAccountId}` : ""}`
                     : ""}
                 </div>
+                {connection.health?.status === "broken" ? (
+                  <div className="health-broken" dir="rtl">
+                    <strong>{brokenSinceLabel(connection.health)}</strong>
+                    <div>{brokenReason(connection.health)}</div>
+                    <div className="muted small">
+                      الطلبات الجديدة مش هتوصل لحد ما التاجر يعيد الربط. بعد ما يصلّحه اضغط «Test connection».
+                      {connection.health.code ? <code dir="ltr"> {connection.health.code}</code> : null}
+                    </div>
+                  </div>
+                ) : null}
                 {!isSpreadsheetSource(connection) &&
                 (revealedWebhooks[connection.id] || connection.webhookUrl) ? (
                   <div className="webhook" style={{ marginTop: 10 }}>
@@ -641,7 +654,14 @@ export function CompanyDetailsPage() {
                 ) : null}
               </div>
               <div className="connection-actions">
-                <StatusBadge active={connection.enabled} />
+                {connection.health?.status === "broken" ? (
+                  <span className="badge badge-danger badge-block" dir="rtl">واقف</span>
+                ) : (
+                  <StatusBadge active={connection.enabled} />
+                )}
+                {connection.health?.status === "ok" && connection.health.checkedAt ? (
+                  <span className="muted small" dir="rtl">شغال · آخر فحص {formatDateTime(connection.health.checkedAt)}</span>
+                ) : null}
                 <button className="btn btn-secondary btn-small" type="button" onClick={() => setEditor(connection)}>
                   Edit
                 </button>
@@ -756,6 +776,16 @@ export function CompanyDetailsPage() {
               <span className="badge badge-trial" dir="rtl">{freeTrialInfo(company.created_at).label}</span>
             ) : null}
             {company.signup?.needsReview ? <span className="badge badge-warn" dir="rtl">راجعه</span> : null}
+            {brokenIntegrationsBadge(company.brokenIntegrations) ? (
+              <button
+                type="button"
+                className="badge badge-danger badge-button"
+                dir="rtl"
+                onClick={() => setParams({ tab: "integrations" })}
+              >
+                {brokenIntegrationsBadge(company.brokenIntegrations)}
+              </button>
+            ) : null}
             {companyErrorsBadge(company.errors) ? (
               <button
                 type="button"

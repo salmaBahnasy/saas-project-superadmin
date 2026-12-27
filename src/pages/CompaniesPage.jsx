@@ -5,6 +5,7 @@ import { AccountStatusBadge, Banner, ProductBadge } from "../components/ui/Feedb
 import { STATUS_FILTERS, filterCompanies, normalizeStatus, summarizeCompanies } from "../lib/products";
 import { formatDate, providerLabel } from "../lib/providers";
 import { companyErrorsBadge } from "../lib/companyErrors";
+import { brokenIntegrationsBadge } from "../lib/connectionHealth";
 import { freeTrialInfo, signupAgeLabel, signupDeviceLabel, signupNetworkLabel } from "../lib/signupInfo";
 import { CREATED_FILTERS, integrationProviderOptions, matchesCompanyFilters } from "../lib/companyFilters";
 import { getLastSeen, isNewSince, markSeen } from "../lib/newItems";
@@ -242,6 +243,15 @@ export function CompaniesPage() {
                           {company.name}
                         </Link>
                         {isNewSince(company, seenSince) ? <span className="new-chip">New</span> : null}
+                        {brokenIntegrationsBadge(company.brokenIntegrations) ? (
+                          <Link
+                            className="badge badge-danger errors-chip"
+                            to={`/platform/companies/${company.id}?tab=integrations`}
+                            dir="rtl"
+                          >
+                            {brokenIntegrationsBadge(company.brokenIntegrations)}
+                          </Link>
+                        ) : null}
                         {companyErrorsBadge(company.errors) ? (
                           <Link
                             className={`badge badge-${companyErrorsBadge(company.errors).tone} errors-chip`}
