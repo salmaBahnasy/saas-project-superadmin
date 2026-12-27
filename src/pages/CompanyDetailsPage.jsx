@@ -22,6 +22,10 @@ import { IntegrationEditor } from "../components/integrationForms/IntegrationEdi
 import { AccountStatusBadge, Banner, EmptyState, ProductBadge, StatusBadge } from "../components/ui/Feedback.jsx";
 import { CompanyProductSection } from "../components/companies/CompanyProductSection.jsx";
 import { CompanyNotePanel } from "../components/companies/CompanyNote.jsx";
+import { CompanySignupPanel } from "../components/companies/CompanySignupPanel.jsx";
+import { CompanyErrorsPanel } from "../components/companies/CompanyErrorsPanel.jsx";
+import { companyErrorsBadge } from "../lib/companyErrors";
+import { freeTrialInfo, signupAgeLabel } from "../lib/signupInfo";
 import { FEATURE_GROUP_HINTS, FEATURE_GROUP_LABELS, summaryLabel } from "../lib/companyOps";
 import { formatDate, providerLabel } from "../lib/providers";
 
@@ -30,6 +34,7 @@ const TABS = [
   { id: "employees", label: "Employees" },
   { id: "features", label: "Features" },
   { id: "integrations", label: "Integrations" },
+  { id: "errors", label: "Errors" },
   { id: "branding", label: "Branding" },
 ];
 
@@ -680,6 +685,12 @@ export function CompanyDetailsPage() {
   if (!company) return <Banner>{error || "Company not found."}</Banner>;
 
   const usage = company.usage || {};
+  function tabCount(id) {
+    if (id === "employees") return usage.employees ?? null;
+    if (id === "integrations") return usage.integrations ?? null;
+    if (id === "errors") return company.errors?.last7d || null;
+    return null;
+  }
 
   function assignResponsible(admin) {
     setEmployees((current) => current.filter((employee) => employee.id !== admin.id));
@@ -698,7 +709,11 @@ export function CompanyDetailsPage() {
 
   return (
     <div className="company-page">
-      <header className="company-hero">
+      <header className="company-hero panel">
+        <div className="company-hero__main">
+        <span className={`avatar avatar--lg avatar--${company.product === "whatsapp" ? "whatsapp" : "modeer"}`} aria-hidden="true">
+          {String(company.name || "?").trim().charAt(0).toUpperCase()}
+        </span>
         <div className="company-hero__identity">
           <p className="eyebrow">Company</p>
           {editingName ? (
@@ -733,7 +748,26 @@ export function CompanyDetailsPage() {
               </button>
             </div>
           )}
-          <div className="muted">{company.slug} · Joined {formatDate(company.created_at)}</div>
+          <div className="company-hero__meta">
+            <span className="slug" dir="ltr">{company.slug}</span>
+            <span className="muted">Joined {formatDate(company.created_at)}</span>
+            <span className="muted" dir="rtl">من {signupAgeLabel(company.created_at)}</span>
+            {freeTrialInfo(company.created_at) ? (
+              <span className="badge badge-trial" dir="rtl">{freeTrialInfo(company.created_at).label}</span>
+            ) : null}
+            {company.signup?.needsReview ? <span className="badge badge-warn" dir="rtl">راجعه</span> : null}
+            {companyErrorsBadge(company.errors) ? (
+              <button
+                type="button"
+                className={`badge badge-${companyErrorsBadge(company.errors).tone} badge-button`}
+                dir="rtl"
+                onClick={() => setParams({ tab: "errors" })}
+              >
+                {companyErrorsBadge(company.errors).label}
+              </button>
+            ) : null}
+          </div>
+        </div>
         </div>
         <div className="company-hero__actions">
           <ProductBadge product={company.product} />
@@ -764,6 +798,7 @@ export function CompanyDetailsPage() {
             onClick={() => setParams({ tab: item.id })}
           >
             {item.label}
+            {tabCount(item.id) != null ? <span className="company-tabs__count">{tabCount(item.id)}</span> : null}
           </button>
         ))}
       </nav>
@@ -773,37 +808,30 @@ export function CompanyDetailsPage() {
 
       {tab === "overview" ? (
         <div className="company-panel stack" role="tabpanel" id="company-panel-overview" aria-labelledby="company-tab-overview">
-          <ResponsibleUserSection
-            key={company.id}
-            company={company}
-            onAssigned={assignResponsible}
-          />
           <div className="cards">
-            <div className="card">
-              <div className="muted">Employees</div>
-              <div className="stat">{usage.employees ?? 0}</div>
-            </div>
-            <div className="card">
-              <div className="muted">Products</div>
-              <div className="stat">{usage.products ?? 0}</div>
-            </div>
-            <div className="card">
+            <div className="card stat-card stat-card--modeer">
               <div className="muted">Orders</div>
               <div className="stat">{usage.orders ?? 0}</div>
             </div>
-            <div className="card">
+            <div className="card stat-card">
+              <div className="muted">Products</div>
+              <div className="stat">{usage.products ?? 0}</div>
+            </div>
+            <div className="card stat-card">
+              <div className="muted">Employees</div>
+              <div className="stat">{usage.employees ?? 0}</div>
+            </div>
+            <div className="card stat-card stat-card--whatsapp">
               <div className="muted">Connected integrations</div>
               <div className="stat">{usage.integrations ?? 0}</div>
             </div>
           </div>
-          <CompanyNotePanel
+          <div className="company-overview">
+          <div className="company-overview__main stack">
+          <ResponsibleUserSection
+            key={company.id}
             company={company}
-            onSaved={(patch) => setCompany((current) => (current ? { ...current, ...patch } : current))}
-          />
-          <CompanyProductSection
-            key={`${company.id}:${company.product || "modeer"}`}
-            company={company}
-            onSaved={(product) => setCompany((current) => (current ? { ...current, product } : current))}
+            onAssigned={assignResponsible}
           />
           <section className="panel stack">
             <h2>Workspace</h2>
@@ -813,7 +841,7 @@ export function CompanyDetailsPage() {
               <strong>Company admin</strong>
               {(company.companyAdmins || []).length > 0 ? (
                 (company.companyAdmins || []).map((admin) => (
-                  <div className="stack" key={admin.id || admin.email} style={{ marginTop: 8 }}>
+                  <div className="stack admin-row" key={admin.id || admin.email}>
                     {editingAdminId === admin.id ? (
                       <form className="row" onSubmit={saveAdminName}>
                         <input
@@ -847,8 +875,8 @@ export function CompanyDetailsPage() {
                         </button>
                       </div>
                     )}
-                    <div className="muted">{admin.email || "No email"}</div>
-                    <div>{admin.phone || "No phone on file"}</div>
+                    <div className="muted" dir="ltr">{admin.email || "No email"}</div>
+                    <div dir="ltr">{admin.phone || "No phone on file"}</div>
                   </div>
                 ))
               ) : (
@@ -868,7 +896,22 @@ export function CompanyDetailsPage() {
                 <span className="muted">{summaryLabel(row)}</span>
               </div>
             ))}
+            {(company.integrationsSummary || []).length === 0 ? <div className="muted">No integrations yet.</div> : null}
           </section>
+          </div>
+          <aside className="company-overview__side stack">
+            <CompanySignupPanel company={company} />
+            <CompanyNotePanel
+              company={company}
+              onSaved={(patch) => setCompany((current) => (current ? { ...current, ...patch } : current))}
+            />
+            <CompanyProductSection
+              key={`${company.id}:${company.product || "modeer"}`}
+              company={company}
+              onSaved={(product) => setCompany((current) => (current ? { ...current, product } : current))}
+            />
+          </aside>
+          </div>
         </div>
       ) : null}
 
@@ -975,6 +1018,8 @@ export function CompanyDetailsPage() {
           )}
         </div>
       ) : null}
+
+      {tab === "errors" ? <CompanyErrorsPanel key={company.id} companyId={company.id} /> : null}
 
       {tab === "branding" ? (
         <form className="company-panel panel stack" role="tabpanel" id="company-panel-branding" aria-labelledby="company-tab-branding" onSubmit={saveBranding}>

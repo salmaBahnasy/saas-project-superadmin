@@ -4,7 +4,8 @@ import { listCompanies, setCompanyActive } from "../api/companies";
 import { AccountStatusBadge, Banner, ProductBadge } from "../components/ui/Feedback.jsx";
 import { STATUS_FILTERS, filterCompanies, normalizeStatus, summarizeCompanies } from "../lib/products";
 import { formatDate, providerLabel } from "../lib/providers";
-import { signupAgeLabel, signupDeviceLabel, signupNetworkLabel } from "../lib/signupInfo";
+import { companyErrorsBadge } from "../lib/companyErrors";
+import { freeTrialInfo, signupAgeLabel, signupDeviceLabel, signupNetworkLabel } from "../lib/signupInfo";
 import { CREATED_FILTERS, integrationProviderOptions, matchesCompanyFilters } from "../lib/companyFilters";
 import { getLastSeen, isNewSince, markSeen } from "../lib/newItems";
 import { getPlatformUser } from "../auth/session";
@@ -241,6 +242,15 @@ export function CompaniesPage() {
                           {company.name}
                         </Link>
                         {isNewSince(company, seenSince) ? <span className="new-chip">New</span> : null}
+                        {companyErrorsBadge(company.errors) ? (
+                          <Link
+                            className={`badge badge-${companyErrorsBadge(company.errors).tone} errors-chip`}
+                            to={`/platform/companies/${company.id}?tab=errors`}
+                            dir="rtl"
+                          >
+                            {companyErrorsBadge(company.errors).label}
+                          </Link>
+                        ) : null}
                         {company.adminEmail ? (
                           <div className="muted small">{company.adminEmail}</div>
                         ) : null}
@@ -262,13 +272,18 @@ export function CompaniesPage() {
                     <CompanyNoteCell company={company} onEdit={setNoteCompany} />
                   </td>
                   <td className="signup-cell" title={company.signup?.userAgent || undefined}>
-                    <div>{signupDeviceLabel(company.signup)}</div>
+                    <div dir="auto">{signupDeviceLabel(company.signup)}</div>
                     {signupNetworkLabel(company.signup) ? (
                       <div className="muted small" dir="ltr">{signupNetworkLabel(company.signup)}</div>
                     ) : null}
                     {company.signup?.needsReview ? <span className="badge badge-warn">راجعه</span> : null}
                   </td>
-                  <td className="nowrap">{signupAgeLabel(company.created_at)}</td>
+                  <td className="nowrap age-cell" dir="rtl">
+                    <div>{signupAgeLabel(company.created_at)}</div>
+                    {freeTrialInfo(company.created_at) ? (
+                      <span className="badge badge-trial">{freeTrialInfo(company.created_at).label}</span>
+                    ) : null}
+                  </td>
                   <td>{formatDate(company.created_at)}</td>
                   <td>
                     <ActionsMenu label={`Actions for ${company.name}`} items={rowActions(company)} />

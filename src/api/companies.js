@@ -69,3 +69,7 @@ export function setCompanyNote(companyId, note) {
     body: { note },
   });
 }
+
+export function getCompanyErrors(companyId, { signal } = {}) {
+  return apiRequest(`/api/platform/companies/${companyId}/errors`, { signal });
+}
