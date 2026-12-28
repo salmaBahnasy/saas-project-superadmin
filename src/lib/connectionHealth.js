@@ -18,9 +18,10 @@ const REASONS = {
   BOSTA_LINK_CREDENTIALS: "بيانات ربط بوسطة مرفوضة.",
   SHIPBLU_CREDENTIALS_INVALID: "ShipBlu رفضت مفتاح الـ API المتسجل.",
   JTEXPRESS_CREDENTIALS_INVALID: "حساب J&T ناقص أو بياناته مرفوضة.",
+  WUILT_CREDENTIALS_INVALID: "ويلت رفض مفتاح الـ API أو معرّف المتجر: غالبًا التاجر مسح المفتاح أو غيّر صلاحياته.",
 };
 
-const PROVIDER_NAMES = { shopify: "شوبيفاي", salla: "سلة", zid: "زد", bosta: "بوسطة", shipblu: "ShipBlu", jtexpress: "J&T", easyorders: "EasyOrders" };
+const PROVIDER_NAMES = { shopify: "شوبيفاي", salla: "سلة", zid: "زد", bosta: "بوسطة", shipblu: "ShipBlu", jtexpress: "J&T", easyorders: "EasyOrders", wuilt: "ويلت" };
 
 /** Reason in words for a broken connection. Pure; tested. */
 export function brokenReason(health) {

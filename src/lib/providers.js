@@ -13,6 +13,8 @@ export const SHIPPING_PROVIDERS = [
 export function providerLabel(provider) {
   const key = String(provider || "").trim().toLowerCase();
   if (key === "spreadsheet") return "Historical Data";
+  // Connected from the company dashboard only (API key + store id).
+  if (key === "wuilt") return "Wuilt";
   return (
     [...COMMERCE_PROVIDERS, ...SHIPPING_PROVIDERS].find((item) => item.id === provider)
       ?.label || provider
