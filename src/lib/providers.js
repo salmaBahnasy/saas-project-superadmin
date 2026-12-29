@@ -15,6 +15,7 @@ export function providerLabel(provider) {
   if (key === "spreadsheet") return "Historical Data";
   // Connected from the company dashboard only (API key + store id).
   if (key === "wuilt") return "Wuilt";
+  if (key === "turbo") return "Turbo";
   return (
     [...COMMERCE_PROVIDERS, ...SHIPPING_PROVIDERS].find((item) => item.id === provider)
       ?.label || provider
