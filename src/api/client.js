@@ -1,7 +1,14 @@
 import { clearPlatformSession, getPlatformToken } from "../auth/session";
 import { createReadRequests } from "../lib/readRequests.js";
 
-const API_BASE = String(import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+/* On the live site the API goes through this site's own /api (vercel.json proxies it):
+   Render's addresses stopped being reachable from Egypt on 2026-12-29, Vercel still reaches them. */
+function sameOriginApiBase() {
+  if (typeof window === "undefined" || !window.location) return "";
+  const host = String(window.location.hostname || "").toLowerCase();
+  return /(^|\.)mooderx\.com$|\.vercel\.app$/.test(host) ? window.location.origin : "";
+}
+const API_BASE = sameOriginApiBase() || String(import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 const readRequests = createReadRequests();
 
 export class ApiError extends Error {
