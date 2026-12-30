@@ -73,3 +73,11 @@ export function setCompanyNote(companyId, note) {
 export function getCompanyErrors(companyId, { signal } = {}) {
   return apiRequest(`/api/platform/companies/${companyId}/errors`, { signal });
 }
+
+/** Sales follow-up fields (migration 173). Only the fields sent change; "" clears one. */
+export function setCompanyFollowup(companyId, patch) {
+  return apiRequest(`/api/platform/companies/${encodeURIComponent(companyId)}/followup`, {
+    method: "PUT",
+    body: patch,
+  });
+}

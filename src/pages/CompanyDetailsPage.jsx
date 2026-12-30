@@ -23,6 +23,7 @@ import { AccountStatusBadge, Banner, EmptyState, ProductBadge, StatusBadge } fro
 import { CompanyProductSection } from "../components/companies/CompanyProductSection.jsx";
 import { CompanyNotePanel } from "../components/companies/CompanyNote.jsx";
 import { CompanySignupPanel } from "../components/companies/CompanySignupPanel.jsx";
+import { CompanyFollowupPanel } from "../components/companies/CompanyFollowup.jsx";
 import { CompanyErrorsPanel } from "../components/companies/CompanyErrorsPanel.jsx";
 import { companyErrorsBadge, formatDateTime } from "../lib/companyErrors";
 import { brokenIntegrationsBadge, brokenReason, brokenSinceLabel } from "../lib/connectionHealth";
@@ -930,6 +931,10 @@ export function CompanyDetailsPage() {
           </section>
           </div>
           <aside className="company-overview__side stack">
+            <CompanyFollowupPanel
+              company={company}
+              onSaved={(patch) => setCompany((current) => (current ? { ...current, ...patch } : current))}
+            />
             <CompanySignupPanel company={company} />
             <CompanyNotePanel
               company={company}

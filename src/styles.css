@@ -734,3 +734,19 @@ tr:hover .note-cell__empty, .note-cell:focus-visible .note-cell__empty { opacity
 .health-broken { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--danger-soft); color: var(--danger); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
 .health-broken .muted { color: #9a3b33; }
 .badge-block { justify-content: center; padding: 8px 10px; font-size: 13px; }
+
+/* Sales follow-up (اعلانات مدير sheet) */
+.followup-input { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: inherit; min-width: 0; max-width: 100%; }
+.followup-input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+.followup-input--compact { width: 100%; min-width: 120px; }
+.followup-input.is-error { border-color: var(--danger); }
+.followup-tone--ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.followup-tone--warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.followup-tone--danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+.followup-tone--info { background: var(--accent-soft); color: var(--accent-dark); border-color: transparent; }
+.followup-due--overdue { border-color: var(--danger); color: var(--danger); }
+.followup-due--today { border-color: var(--warn); color: var(--warn); }
+.followup-panel .kv__row { grid-template-columns: 130px minmax(0, 1fr); }
+.followup-panel .followup-input { width: 100%; }
+.followup-col { min-width: 140px; }
+.followup-col--wide { min-width: 210px; }

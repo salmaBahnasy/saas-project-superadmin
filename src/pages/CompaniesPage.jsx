@@ -11,6 +11,8 @@ import { CREATED_FILTERS, integrationProviderOptions, matchesCompanyFilters } fr
 import { getLastSeen, isNewSince, markSeen } from "../lib/newItems";
 import { getPlatformUser } from "../auth/session";
 import { CompanyNoteCell, CompanyNoteModal } from "../components/companies/CompanyNote.jsx";
+import { FollowupField } from "../components/companies/CompanyFollowup.jsx";
+import { FOLLOWUP_FILTERS, matchesFollowupFilter } from "../lib/companyFollowup.js";
 import { isPlatformAdminSession } from "../auth/session";
 import { PermanentDeleteCompanyModal } from "../components/companies/PermanentDeleteCompanyModal";
 import { ActionsMenu } from "../components/ui/ActionsMenu.jsx";
@@ -39,6 +41,7 @@ export function CompaniesPage() {
   const [status, setStatus] = useState("all");
   const [created, setCreated] = useState("all");
   const [integration, setIntegration] = useState("all");
+  const [followupFilter, setFollowupFilter] = useState("all");
   const [noteCompany, setNoteCompany] = useState(null);
   // Companies newer than the last visit get a "New" chip; opening the page clears the sidebar badge.
   const [seenSince] = useState(() => {
@@ -74,8 +77,10 @@ export function CompaniesPage() {
 
   const summary = useMemo(() => summarizeCompanies(rows), [rows]);
   const filtered = useMemo(
-    () => filterCompanies(rows, { product, status, query }).filter((row) => matchesCompanyFilters(row, { created, integration })),
-    [rows, product, status, query, created, integration],
+    () => filterCompanies(rows, { product, status, query })
+      .filter((row) => matchesCompanyFilters(row, { created, integration }))
+      .filter((row) => matchesFollowupFilter(row, followupFilter)),
+    [rows, product, status, query, created, integration, followupFilter],
   );
   const providerOptions = useMemo(() => integrationProviderOptions(rows), [rows]);
   const productTabs = [
@@ -206,6 +211,17 @@ export function CompaniesPage() {
               </option>
             ))}
           </select>
+          <select
+            className="select-compact"
+            aria-label="Follow-up"
+            dir="auto"
+            value={followupFilter}
+            onChange={(event) => setFollowupFilter(event.target.value)}
+          >
+            {FOLLOWUP_FILTERS.map((item) => (
+              <option key={item.key} value={item.key}>{item.label}</option>
+            ))}
+          </select>
         </div>
       </div>
       {error ? <Banner>{error}</Banner> : null}
@@ -223,6 +239,12 @@ export function CompaniesPage() {
                 <th>Slug</th>
                 <th>Status</th>
                 <th>Integrations</th>
+                <th className="followup-col">المجال</th>
+                <th className="followup-col">تاريخ التواصل</th>
+                <th className="followup-col--wide">الرد</th>
+                <th>الاهتمام</th>
+                <th className="followup-col">تاريخ المتابعة</th>
+                <th className="followup-col">التسجيل</th>
                 <th>Note</th>
                 <th>Signup</th>
                 <th>Age</th>
@@ -278,6 +300,16 @@ export function CompaniesPage() {
                   <td title={(company.integrationProviders || []).map(providerLabel).join(", ") || undefined}>
                     {company.integrationsCount ?? 0}
                   </td>
+                  {["industry", "contactedOn", "response", "interest", "followUpOn", "registration"].map((field) => (
+                    <td key={field}>
+                      <FollowupField
+                        compact
+                        company={company}
+                        field={field}
+                        onSaved={(patch) => setRows((current) => current.map((row) => (row.id === company.id ? { ...row, ...patch } : row)))}
+                      />
+                    </td>
+                  ))}
                   <td>
                     <CompanyNoteCell company={company} onEdit={setNoteCompany} />
                   </td>
