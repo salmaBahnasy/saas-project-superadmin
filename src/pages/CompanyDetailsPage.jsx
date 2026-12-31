@@ -1,7 +1,7 @@
 import { ResponsibleUserSection } from "../components/companies/ResponsibleUserSection.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { getCompany, setCompanyActive, updateCompany, updateCompanyAdmin } from "../api/companies";
+import { deleteCompanyEmployee, getCompany, setCompanyActive, updateCompany, updateCompanyAdmin } from "../api/companies";
 import {
   listCompanyEmployees,
   listCompanyFeatures,
@@ -101,6 +101,7 @@ export function CompanyDetailsPage() {
   const [company, setCompany] = useState(null);
   const [integrations, setIntegrations] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [deletingEmployeeId, setDeletingEmployeeId] = useState(null);
   const [features, setFeatures] = useState([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -302,6 +303,39 @@ export function CompanyDetailsPage() {
       }
     } catch (err) {
       setError(connectionErrorMessage(err));
+    }
+  }
+
+  async function handleDeleteEmployee(employee) {
+    const confirmed = window.confirm(
+      `Delete ${employee.name || employee.email} (${employee.email}) from ${company?.name || "this company"}?\n\nTheir login stops working right away. This cannot be undone.`,
+    );
+    if (!confirmed) return;
+    setDeletingEmployeeId(employee.id);
+    try {
+      await deleteCompanyEmployee(companyId, employee.id);
+      setEmployees((current) => current.filter((row) => row.id !== employee.id));
+      setCompany((current) => {
+        if (!current) return current;
+        const usageNow = current.usage || {};
+        return {
+          ...current,
+          companyAdmins: (current.companyAdmins || []).filter((user) => user.id !== employee.id),
+          usage: { ...usageNow, employees: Math.max(0, (usageNow.employees ?? 1) - 1) },
+        };
+      });
+      setNotice(`${employee.name || employee.email} was deleted.`);
+    } catch (err) {
+      const code = err?.code;
+      setError(
+        code === "LAST_ADMIN_REQUIRED"
+          ? "This is the company's only active admin, so it cannot be deleted. Add another admin first."
+          : code === "EMPLOYEE_HAS_HISTORY"
+            ? "This employee has work recorded in the company (orders, imports or returns), so they cannot be deleted. Deactivate them instead."
+            : err?.message || "Could not delete the employee.",
+      );
+    } finally {
+      setDeletingEmployeeId(null);
     }
   }
 
@@ -954,7 +988,7 @@ export function CompanyDetailsPage() {
         <section className="company-panel panel table-wrap" role="tabpanel" id="company-panel-employees" aria-labelledby="company-tab-employees">
           <div className="company-panel__intro">
             <h2>Employees</h2>
-            <p className="muted">Read-only support view. Passwords are never shown.</p>
+            <p className="muted">Support view. Passwords are never shown. Deleting an employee cannot be undone.</p>
           </div>
           <table>
             <thead>
@@ -964,6 +998,7 @@ export function CompanyDetailsPage() {
                 <th>Phone</th>
                 <th>Role</th>
                 <th>Status</th>
+                <th aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
@@ -978,6 +1013,16 @@ export function CompanyDetailsPage() {
                   <td>{row.role}</td>
                   <td>
                     <StatusBadge active={row.is_active !== false} offLabel="Inactive" />
+                  </td>
+                  <td>
+                    <button
+                      className="btn btn-danger btn-small"
+                      type="button"
+                      disabled={deletingEmployeeId === row.id}
+                      onClick={() => handleDeleteEmployee(row)}
+                    >
+                      {deletingEmployeeId === row.id ? "Deleting…" : "Delete"}
+                    </button>
                   </td>
                 </tr>
               ))}

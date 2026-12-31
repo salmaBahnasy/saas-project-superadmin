@@ -81,3 +81,11 @@ export function setCompanyFollowup(companyId, patch) {
     body: patch,
   });
 }
+
+/** Permanently deletes one employee. The server refuses the company's last active admin (LAST_ADMIN_REQUIRED) and employees with recorded work (EMPLOYEE_HAS_HISTORY). */
+export function deleteCompanyEmployee(companyId, employeeId) {
+  return apiRequest(
+    `/api/platform/companies/${encodeURIComponent(companyId)}/employees/${encodeURIComponent(employeeId)}`,
+    { method: "DELETE" },
+  );
+}
