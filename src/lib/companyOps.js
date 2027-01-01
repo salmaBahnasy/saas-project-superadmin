@@ -1,6 +1,8 @@
 export function summaryLabel(row) {
   if (!row) return "Not connected";
-  if (!row.connected || !row.connections) return "Not connected";
+  const broken = Number(row.broken) || 0;
+  if (!row.connected || !row.connections) return broken ? `Not working (${broken})` : "Not connected";
+  if (broken) return `${row.connections} working · ${broken} not working`;
   if (row.connections > 1) return `${row.connections} connections`;
   return "Connected";
 }
